@@ -19,6 +19,8 @@ interface IPreviewState {
 }
 
 class PreviewForm extends React.Component<IPreviewProps, IPreviewState> {
+	private container = React.createRef<React.ElementRef<'div'>>();
+
 	constructor( props: IPreviewProps ) {
 		super( props );
 
@@ -40,13 +42,14 @@ class PreviewForm extends React.Component<IPreviewProps, IPreviewState> {
 
 	// Force the embed script to load, which makes Iframes in the editor resize properly.
 	loadEmbedScript( callback?: () => void ) {
-		const existingScript = document.getElementById( `cog-embed-script-${ this.state.uniqueId }` );
+		const doc = this.container.current?.ownerDocument ?? document;
+		const existingScript = doc.getElementById( `cog-embed-script-${ this.state.uniqueId }` );
 
 		if ( ! existingScript ) {
-			const script = document.createElement( 'script' );
+			const script = doc.createElement( 'script' );
 			script.src = `${ baseUrl }/f/iframe.js`;
 			script.id = `cog-embed-script-${ this.state.uniqueId }`;
-			document.body.appendChild( script );
+			doc.body.appendChild( script );
 
 			script.onload = () => {
 				if ( callback ) callback();
@@ -58,7 +61,8 @@ class PreviewForm extends React.Component<IPreviewProps, IPreviewState> {
 
 	// Clean up before block is removed
 	removeEmbedScript() {
-		const existingScript = document.getElementById( `cog-embed-script-${ this.state.uniqueId }` );
+		const doc = this.container.current?.ownerDocument ?? document;
+		const existingScript = doc.getElementById( `cog-embed-script-${ this.state.uniqueId }` );
 
 		if ( existingScript ) {
 			existingScript.remove();
@@ -72,7 +76,7 @@ class PreviewForm extends React.Component<IPreviewProps, IPreviewState> {
 
 	render() {
 		return (
-			<div className="form-preview">
+			<div className="form-preview" ref={ this.container }>
 				<div className="focus-grabber"></div>
 				{ this.state.loading &&
 					<div className="loader">
