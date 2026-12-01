@@ -43,7 +43,8 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 		// Initialization actions
 		private static $actions = array(
 			'admin_init',
-			'init'
+			'init',
+			'admin_post_cognito_form_selected'
 		);
 
 		// Supported shortcodes
@@ -142,9 +143,13 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 				$asset_file['version']
 			);
 
+			$editor_settings = 'window.COGNITO_BASEURL = ' . wp_json_encode( CognitoAPI::$formsBase ) . ';';
+			if ( is_admin() )
+				$editor_settings .= 'window.COGNITO_RETURN_URL = ' . wp_json_encode( $this->form_selected_url() ) . ';';
+
 			wp_add_inline_script(
 				'cognito-block-editor-js',
-				'window.COGNITO_BASEURL = "' . CognitoAPI::$formsBase . '";',
+				$editor_settings,
 				'before'
 			);
 
@@ -192,7 +197,73 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 		// Pass the Cognito Forms URL to the TinyMCE plug-in
 		public function tinymce_settings( $settings ) {
 			$settings['cognito_base_url'] = CognitoAPI::$formsBase;
+			$settings['cognito_return_url'] = $this->form_selected_url();
 			return $settings;
+		}
+
+		// URL the Cognito Forms picker redirects to after the user chooses a form
+		private function form_selected_url() {
+			return add_query_arg(
+				array(
+					'action'   => 'cognito_form_selected',
+					'_wpnonce' => wp_create_nonce( 'cognito_form_selected' ),
+				),
+				admin_url( 'admin-post.php' )
+			);
+		}
+
+		// Receives the form chosen in the Cognito Forms picker and hands it to the editor that opened the picker
+		public function admin_post_cognito_form_selected() {
+			if ( !current_user_can( 'edit_posts' ) && !current_user_can( 'edit_pages' ) )
+				wp_die( 'You are not allowed to embed forms.', 403 );
+
+			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+			if ( !wp_verify_nonce( $nonce, 'cognito_form_selected' ) )
+				wp_die( 'This link has expired. Choose the form again from the editor.', 403 );
+
+			$state = isset( $_GET['state'] ) ? wp_unslash( $_GET['state'] ) : '';
+			$key = isset( $_GET['key'] ) ? wp_unslash( $_GET['key'] ) : '';
+			$form = isset( $_GET['form'] ) ? wp_unslash( $_GET['form'] ) : '';
+
+			if (
+				!is_string( $state ) || !preg_match( '/^[A-Za-z0-9_-]{16,128}$/', $state ) ||
+				!is_string( $key ) || !preg_match( '/^[A-Za-z0-9_-]{22}$/', $key ) ||
+				!is_string( $form ) || !preg_match( '/^[1-9][0-9]{0,8}$/', $form )
+			)
+				wp_die( 'The form selection was not valid.', 400 );
+
+			$selection = array(
+				'type'       => 'cog-form-selected',
+				'state'      => $state,
+				'key'        => $key,
+				'form'       => $form,
+				'embedCodes' => CognitoAPI::get_embed_codes( $key, $form ),
+			);
+
+			nocache_headers();
+			header( 'Content-Type: text/html; charset=utf-8' );
+			$payload = wp_json_encode( $selection, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+			?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>Cognito Forms</title>
+</head>
+<body>
+	<p>Your form was added. You can close this window.</p>
+	<script>
+		( function() {
+			var channel = new BroadcastChannel( 'cognito-forms' );
+			channel.postMessage( <?php echo $payload; ?> );
+			channel.close();
+			window.close();
+		} )();
+	</script>
+</body>
+</html>
+<?php
+			exit;
 		}
 
 		// Called when a 'CognitoForms' shortcode is encountered, renders form embed script

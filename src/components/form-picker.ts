@@ -1,44 +1,51 @@
-import { baseUrl } from '@/globals';
-import { IForm } from '@/types';
+import { baseUrl, returnUrl } from '@/globals';
+import { IFormSelection } from '@/types';
 
-const pickerWindowName = 'cognito-forms-picker';
+export interface FormPickerSession {
+	reopen: () => void;
+	cancel: () => void;
+}
 
-let stopListening: ( () => void ) | null = null;
+let activeSession: FormPickerSession | null = null;
 
-export function openFormPicker( onSelectForm: ( form: IForm ) => void ): void {
-	if ( stopListening )
-		stopListening();
+function createState(): string {
+	const bytes = new Uint8Array( 24 );
+	window.crypto.getRandomValues( bytes );
+	return btoa( String.fromCharCode( ...Array.from( bytes ) ) ).replace( /\+/g, '-' ).replace( /\//g, '_' ).replace( /=+$/, '' );
+}
 
-	const pickerOrigin = new URL( baseUrl ).origin;
-	const url = `${ baseUrl }/integrations/cms?origin=${ encodeURIComponent( window.location.origin ) }`;
-	const popup = window.open( url, pickerWindowName, 'popup,width=520,height=640' );
-	if ( ! popup ) {
-		// eslint-disable-next-line no-alert
-		window.alert( 'Allow pop-ups for this site to choose a Cognito form.' );
-		return;
-	}
-	popup.focus();
+export function startFormPicker( onSelectForm: ( selection: IFormSelection ) => void ): FormPickerSession {
+	if ( activeSession )
+		activeSession.cancel();
 
-	const handleMessage = ( event: MessageEvent ) => {
-		if ( event.origin !== pickerOrigin || event.source !== popup || event.data?.type !== 'cog-form-selected' )
-			return;
+	const state = createState();
+	const url = `${ baseUrl }/integrations/cms?return=${ encodeURIComponent( returnUrl ) }&state=${ state }`;
+	const channel = new BroadcastChannel( 'cognito-forms' );
 
-		stop();
-		onSelectForm( event.data );
+	const open = () => {
+		const popup = window.open( url, 'cognito-forms-picker', 'popup,width=520,height=640' );
+		popup?.focus();
 	};
 
-	const closedCheck = window.setInterval( () => {
-		if ( popup.closed )
-			stop();
-	}, 500 );
+	const session: FormPickerSession = {
+		reopen: open,
+		cancel: () => {
+			channel.close();
+			if ( activeSession === session )
+				activeSession = null;
+		},
+	};
 
-	function stop() {
-		window.removeEventListener( 'message', handleMessage );
-		window.clearInterval( closedCheck );
-		if ( stopListening === stop )
-			stopListening = null;
-	}
+	channel.onmessage = ( event: MessageEvent ) => {
+		const data = event.data;
+		if ( ! data || data.type !== 'cog-form-selected' || data.state !== state )
+			return;
 
-	window.addEventListener( 'message', handleMessage );
-	stopListening = stop;
+		session.cancel();
+		onSelectForm( data );
+	};
+
+	activeSession = session;
+	open();
+	return session;
 }

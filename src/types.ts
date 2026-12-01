@@ -12,9 +12,9 @@ export interface IBlockAttributes {
 	embedMode: EmbedMode;
 }
 
-export interface IForm {
-	orgId: string;
-	formId: string;
+export interface IFormSelection {
+	key: string;
+	form: string;
 	embedCodes: {
 		Seamless: string;
 		IFrame: string;

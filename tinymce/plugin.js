@@ -1,41 +1,37 @@
 ( function() {
-	var stopListening = null;
+	var activeChannel = null;
 
-	function openFormPicker( baseUrl, onSelectForm ) {
-		if ( stopListening )
-			stopListening();
+	function createState() {
+		var bytes = new Uint8Array( 24 );
+		window.crypto.getRandomValues( bytes );
+		return btoa( String.fromCharCode.apply( null, bytes ) ).replace( /\+/g, '-' ).replace( /\//g, '_' ).replace( /=+$/, '' );
+	}
 
-		var pickerOrigin = new URL( baseUrl ).origin;
-		var url = baseUrl + '/integrations/cms?origin=' + encodeURIComponent( window.location.origin );
-		var popup = window.open( url, 'cognito-forms-picker', 'popup,width=520,height=640' );
-		if ( ! popup ) {
-			window.alert( 'Allow pop-ups for this site to choose a Cognito form.' );
-			return;
-		}
-		popup.focus();
+	function startFormPicker( baseUrl, returnUrl, onSelectForm ) {
+		if ( activeChannel )
+			activeChannel.close();
 
-		function handleMessage( event ) {
-			if ( event.origin !== pickerOrigin || event.source !== popup || ! event.data || event.data.type !== 'cog-form-selected' )
+		var state = createState();
+		var url = baseUrl + '/integrations/cms?return=' + encodeURIComponent( returnUrl ) + '&state=' + state;
+		var channel = new BroadcastChannel( 'cognito-forms' );
+		activeChannel = channel;
+
+		channel.onmessage = function( event ) {
+			var data = event.data;
+			if ( ! data || data.type !== 'cog-form-selected' || data.state !== state )
 				return;
 
-			stop();
-			onSelectForm( event.data );
-		}
+			channel.close();
+			if ( activeChannel === channel )
+				activeChannel = null;
+			onSelectForm( data );
+		};
 
-		var closedCheck = window.setInterval( function() {
-			if ( popup.closed )
-				stop();
-		}, 500 );
-
-		function stop() {
-			window.removeEventListener( 'message', handleMessage );
-			window.clearInterval( closedCheck );
-			if ( stopListening === stop )
-				stopListening = null;
-		}
-
-		window.addEventListener( 'message', handleMessage );
-		stopListening = stop;
+		var popup = window.open( url, 'cognito-forms-picker', 'popup,width=520,height=640' );
+		if ( ! popup )
+			window.alert( 'Allow pop-ups for this site to choose a Cognito form, then click the Cognito Forms button again.' );
+		else
+			popup.focus();
 	}
 
 	tinymce.create( 'tinymce.plugins.cognito_mce_plugin', {
@@ -51,8 +47,9 @@
 		init: function( editor, url ) {
 			editor.addCommand( 'cognito_embed_window', function() {
 				var baseUrl = editor.getParam( 'cognito_base_url' ) || 'https://www.cognitoforms.com';
-				openFormPicker( baseUrl, function( form ) {
-					editor.insertContent( form.embedCodes.Seamless );
+				var returnUrl = editor.getParam( 'cognito_return_url' );
+				startFormPicker( baseUrl, returnUrl, function( selection ) {
+					editor.insertContent( selection.embedCodes.Seamless );
 				} );
 			} );
 

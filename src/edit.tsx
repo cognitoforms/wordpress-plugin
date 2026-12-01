@@ -9,27 +9,46 @@ import {
 	PanelRow,
 	ExternalLink,
 	Button,
+	Modal,
 } from '@wordpress/components';
 import { edit, external } from '@wordpress/icons';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { BlockControls, InspectorControls } from '@wordpress/block-editor';
 
-import { IBlockAttributes, EmbedMode, IForm } from '@/types';
+import { IBlockAttributes, EmbedMode, IFormSelection } from '@/types';
 import { baseUrl } from './globals';
 
 import { ReactComponent as CogIcon } from '@/../cogicon.svg';
-import { openFormPicker } from '@/components/form-picker';
+import { startFormPicker, FormPickerSession } from '@/components/form-picker';
 import PreviewForm from '@/components/preview-form';
 
 const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttributes, className } ) => {
-	const handleForm = ( form: IForm ) => {
+	const [ picking, setPicking ] = useState( false );
+	const pickerSession = useRef<FormPickerSession | null>( null );
+
+	useEffect( () => () => pickerSession.current?.cancel(), [] );
+
+	const handleForm = ( selection: IFormSelection ) => {
+		setPicking( false );
+		pickerSession.current = null;
 		setAttributes( {
-			orgId: form.orgId,
-			formId: form.formId,
-			seamlessEmbedCode: form.embedCodes.Seamless,
-			iframeEmbedCode: form.embedCodes.IFrame,
-			ampEmbedCode: form.embedCodes.Amp,
+			formId: selection.form,
+			seamlessEmbedCode: selection.embedCodes.Seamless,
+			iframeEmbedCode: selection.embedCodes.IFrame,
+			ampEmbedCode: selection.embedCodes.Amp,
 			embedMode: EmbedMode.Seamless,
 		} );
+	};
+
+	const pickForm = () => {
+		pickerSession.current = startFormPicker( handleForm );
+		setPicking( true );
+	};
+
+	const cancelPicking = () => {
+		pickerSession.current?.cancel();
+		pickerSession.current = null;
+		setPicking( false );
 	};
 
 	return (
@@ -41,7 +60,7 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 						<ToolbarButton
 							icon={ edit }
 							label="Edit"
-							onClick={ () => openFormPicker( handleForm ) }
+							onClick={ pickForm }
 						/>
 					</BlockControls>
 
@@ -81,7 +100,7 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 						<div style={ { display: 'flex' } }>
 							<Button
 								variant="primary"
-								onClick={ () => openFormPicker( handleForm ) }
+								onClick={ pickForm }
 							>
 								Select Form
 							</Button>
@@ -98,6 +117,24 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 						</div>
 					</Placeholder>
 				</div>
+			}
+
+			{ picking &&
+				<Modal
+					title="Cognito Forms"
+					onRequestClose={ cancelPicking }
+					shouldCloseOnClickOutside={ false }
+				>
+					<p>Choose your form in the Cognito Forms window.</p>
+					<div style={ { display: 'flex', gap: '8px' } }>
+						<Button variant="primary" onClick={ () => pickerSession.current?.reopen() }>
+							Reopen window
+						</Button>
+						<Button variant="secondary" onClick={ cancelPicking }>
+							Cancel
+						</Button>
+					</div>
+				</Modal>
 			}
 		</div>
 	);

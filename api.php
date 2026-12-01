@@ -42,6 +42,19 @@ if ( !class_exists('CognitoAPI') ) {
 			return $encoded;
 		}
 
+		// Builds the seamless, iframe and AMP embed codes from an organization's short public key and a form id
+		public static function get_embed_codes( $short_key, $formId ) {
+			$base = esc_url( self::$formsBase );
+			$key = esc_attr( $short_key );
+			$formId = esc_attr( $formId );
+
+			return array(
+				'Seamless' => "<script src=\"{$base}/f/seamless.js\" data-key=\"{$key}\" data-form=\"{$formId}\"></script>",
+				'IFrame'   => "<iframe src=\"{$base}/f/{$key}/{$formId}\" style=\"border:0;width:100%;\" height=\"0\"></iframe>\n<script src=\"{$base}/f/iframe.js\"></script>",
+				'Amp'      => "<!-- Make sure you include the 'amp-iframe' extension JavaScript in the <head> -->\n<amp-iframe src=\"{$base}/f/{$key}/{$formId}\" layout=\"responsive\" resizable frameborder=\"0\" scrolling=\"yes\" height=\"200\" width=\"800\" sandbox=\"allow-scripts allow-same-origin allow-popups\"><div overflow></div><div placeholder></div></amp-iframe>",
+			);
+		}
+
 		// Builds form embed script
 		public static function get_form_embed_script( $public_key, $formId ) {
 			$base = self::$formsBase;
