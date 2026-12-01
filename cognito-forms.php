@@ -43,8 +43,7 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 		// Initialization actions
 		private static $actions = array(
 			'admin_init',
-			'init',
-			'wp_ajax_cognito_tinymce_dialog'
+			'init'
 		);
 
 		// Supported shortcodes
@@ -174,6 +173,7 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 			if ( get_user_option( 'rich_editing' ) == 'true' ) {
 				add_filter( 'mce_buttons', array( $this, 'tinymce_buttons' ) );
 				add_filter( 'mce_external_plugins', array( $this, 'tinymce_external_plugins' ) );
+				add_filter( 'tiny_mce_before_init', array( $this, 'tinymce_settings' ) );
 			}
 		}
 
@@ -189,9 +189,10 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 			return $plugin_array;
 		}
 
-		public function wp_ajax_cognito_tinymce_dialog() {
-			include 'tinymce/dialog.php';
-			wp_die();
+		// Pass the Cognito Forms URL to the TinyMCE plug-in
+		public function tinymce_settings( $settings ) {
+			$settings['cognito_base_url'] = CognitoAPI::$formsBase;
+			return $settings;
 		}
 
 		// Called when a 'CognitoForms' shortcode is encountered, renders form embed script

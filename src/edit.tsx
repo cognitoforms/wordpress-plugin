@@ -11,19 +11,16 @@ import {
 	Button,
 } from '@wordpress/components';
 import { edit, external } from '@wordpress/icons';
-import { useState } from '@wordpress/element';
 import { BlockControls, InspectorControls } from '@wordpress/block-editor';
 
 import { IBlockAttributes, EmbedMode, IForm } from '@/types';
 import { baseUrl } from './globals';
 
 import { ReactComponent as CogIcon } from '@/../cogicon.svg';
-import SelectDialog from '@/components/select-dialog';
+import { openFormPicker } from '@/components/form-picker';
 import PreviewForm from '@/components/preview-form';
 
 const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttributes, className } ) => {
-	const [ selectDialogOpen, setSelectDialogOpen ] = useState( false );
-
 	const handleForm = ( form: IForm ) => {
 		setAttributes( {
 			orgId: form.orgId,
@@ -44,7 +41,7 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 						<ToolbarButton
 							icon={ edit }
 							label="Edit"
-							onClick={ () => setSelectDialogOpen( true ) }
+							onClick={ () => openFormPicker( handleForm ) }
 						/>
 					</BlockControls>
 
@@ -84,7 +81,7 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 						<div style={ { display: 'flex' } }>
 							<Button
 								variant="primary"
-								onClick={ () => setSelectDialogOpen( true ) }
+								onClick={ () => openFormPicker( handleForm ) }
 							>
 								Select Form
 							</Button>
@@ -101,14 +98,6 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 						</div>
 					</Placeholder>
 				</div>
-			}
-
-			{ selectDialogOpen &&
-				// Selectively render the select dialog
-				<SelectDialog
-					setOpen={ ( val: boolean ) => setSelectDialogOpen( val ) }
-					onSelectForm={ handleForm }
-				></SelectDialog>
 			}
 		</div>
 	);
