@@ -41,7 +41,7 @@
 				author: 'cognitoapps',
 				authorurl: 'https://cognitoforms.com',
 				infourl: 'https://cognitoforms.com',
-				version: "2.1",
+				version: "3.0",
 			};
 		},
 		init: function( editor, url ) {
