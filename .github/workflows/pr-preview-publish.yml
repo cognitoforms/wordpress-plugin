@@ -1,0 +1,20 @@
+name: PR Preview - Publish
+
+# Runs from the default branch after PR Preview - Build finishes, so it must be on main
+# before previews appear on PRs.
+on:
+  workflow_run:
+    workflows: ['PR Preview - Build']
+    types: [completed]
+
+jobs:
+  publish:
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: WordPress/action-wp-playground-pr-preview/.github/workflows/preview-publish.yml@1b15093d61b5e98cdfeb31466f34ade495762cd7 # v4.0.0
+    with:
+      kind: plugin
+      # A comment keeps the preview markup out of the PR description, which becomes the
+      # squash commit message.
+      mode: comment

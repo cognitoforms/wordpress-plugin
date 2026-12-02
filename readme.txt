@@ -3,7 +3,7 @@ Contributors: cognitoapps
 Donate link: https://www.cognitoforms.com
 Tags: form, forms, cognito, cognito forms, create form, create forms, form builder, form creator, form generator, html form, online form, online form builder, online forms, registration, survey, surveys, web form, web forms, embed, anti-spam, email form, email, responsive, payment
 Requires at least: 3.5
-Tested up to: #{WP_TESTED_UP_TO}
+Tested up to: 7.1
 Stable tag: #{VERSION}
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
