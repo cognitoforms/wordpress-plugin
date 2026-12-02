@@ -13,7 +13,6 @@ export interface IBlockAttributes {
 }
 
 export interface IFormSelection {
-	key: string;
 	form: string;
 	embedCodes: {
 		Seamless: string;

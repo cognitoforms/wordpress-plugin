@@ -44,7 +44,8 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 		private static $actions = array(
 			'admin_init',
 			'init',
-			'admin_post_cognito_form_selected'
+			'admin_post_cognito_form_selected',
+			'admin_post_nopriv_cognito_form_selected'
 		);
 
 		// Supported shortcodes
@@ -204,10 +205,7 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 		// URL the Cognito Forms picker redirects to after the user chooses a form
 		private function form_selected_url() {
 			return add_query_arg(
-				array(
-					'action'   => 'cognito_form_selected',
-					'_wpnonce' => wp_create_nonce( 'cognito_form_selected' ),
-				),
+				array( 'action' => 'cognito_form_selected' ),
 				admin_url( 'admin-post.php' )
 			);
 		}
@@ -217,27 +215,30 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 			if ( !current_user_can( 'edit_posts' ) && !current_user_can( 'edit_pages' ) )
 				wp_die( 'You are not allowed to embed forms.', 403 );
 
-			$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
-			if ( !wp_verify_nonce( $nonce, 'cognito_form_selected' ) )
-				wp_die( 'This link has expired. Choose the form again from the editor.', 403 );
-
 			$state = isset( $_GET['state'] ) ? wp_unslash( $_GET['state'] ) : '';
-			$key = isset( $_GET['key'] ) ? wp_unslash( $_GET['key'] ) : '';
 			$form = isset( $_GET['form'] ) ? wp_unslash( $_GET['form'] ) : '';
+			$seamless = isset( $_GET['seamless'] ) ? wp_unslash( $_GET['seamless'] ) : '';
+			$iframe = isset( $_GET['iframe'] ) ? wp_unslash( $_GET['iframe'] ) : '';
+			$amp = isset( $_GET['amp'] ) ? wp_unslash( $_GET['amp'] ) : '';
 
 			if (
 				!is_string( $state ) || !preg_match( '/^[A-Za-z0-9_-]{16,128}$/', $state ) ||
-				!is_string( $key ) || !preg_match( '/^[A-Za-z0-9_-]{22}$/', $key ) ||
-				!is_string( $form ) || !preg_match( '/^[1-9][0-9]{0,8}$/', $form )
+				!is_string( $form ) || !preg_match( '/^[1-9][0-9]{0,8}$/', $form ) ||
+				!is_string( $seamless ) || $seamless === '' ||
+				!is_string( $iframe ) || $iframe === '' ||
+				!is_string( $amp )
 			)
 				wp_die( 'The form selection was not valid.', 400 );
 
 			$selection = array(
 				'type'       => 'cog-form-selected',
 				'state'      => $state,
-				'key'        => $key,
 				'form'       => $form,
-				'embedCodes' => CognitoAPI::get_embed_codes( $key, $form ),
+				'embedCodes' => array(
+					'Seamless' => $seamless,
+					'IFrame'   => $iframe,
+					'Amp'      => $amp,
+				),
 			);
 
 			nocache_headers();
@@ -264,6 +265,11 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 </html>
 <?php
 			exit;
+		}
+
+		// The WordPress session ended while the picker was open, so sign in again and come back
+		public function admin_post_nopriv_cognito_form_selected() {
+			auth_redirect();
 		}
 
 		// Called when a 'CognitoForms' shortcode is encountered, renders form embed script
