@@ -10,12 +10,18 @@ let activeSession: FormPickerSession | null = null;
 function createState(): string {
 	const bytes = new Uint8Array( 24 );
 	window.crypto.getRandomValues( bytes );
-	return btoa( String.fromCharCode( ...Array.from( bytes ) ) ).replace( /\+/g, '-' ).replace( /\//g, '_' ).replace( /=+$/, '' );
+	return btoa( String.fromCharCode( ...Array.from( bytes ) ) )
+		.replace( /\+/g, '-' )
+		.replace( /\//g, '_' )
+		.replace( /=+$/, '' );
 }
 
-export function startFormPicker( onSelectForm: ( selection: IFormSelection ) => void ): FormPickerSession | null {
-	if ( activeSession )
+export function startFormPicker(
+	onSelectForm: ( selection: IFormSelection ) => void
+): FormPickerSession | null {
+	if ( activeSession ) {
 		activeSession.cancel();
+	}
 
 	const state = createState();
 	const url = `${ baseUrl }/integrations/cms?return=${ encodeURIComponent( returnUrl ) }&state=${ state }`;
@@ -24,15 +30,21 @@ export function startFormPicker( onSelectForm: ( selection: IFormSelection ) => 
 	const session: FormPickerSession = {
 		cancel: () => {
 			channel.close();
-			if ( activeSession === session )
+			if ( activeSession === session ) {
 				activeSession = null;
+			}
 		},
 	};
 
 	channel.onmessage = ( event: MessageEvent ) => {
 		const data = event.data;
-		if ( ! data || data.type !== 'cog-form-selected' || data.state !== state )
+		if (
+			! data ||
+			data.type !== 'cog-form-selected' ||
+			data.state !== state
+		) {
 			return;
+		}
 
 		session.cancel();
 		onSelectForm( data );
@@ -40,7 +52,11 @@ export function startFormPicker( onSelectForm: ( selection: IFormSelection ) => 
 
 	activeSession = session;
 
-	const popup = window.open( url, 'cognito-forms-picker', 'popup,width=520,height=640' );
+	const popup = window.open(
+		url,
+		'cognito-forms-picker',
+		'popup,width=520,height=640'
+	);
 	if ( ! popup ) {
 		session.cancel();
 		return null;

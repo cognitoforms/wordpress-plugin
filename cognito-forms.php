@@ -25,6 +25,9 @@
  * Author URI:    https://www.cognitoforms.com
  * License:       GPL v2 or later
  * License URI:   https://www.gnu.org/licenses/gpl-2.0.html
+ * Requires at least: 6.6
+ * Requires PHP:  7.4
+ * Text Domain:   cognito-forms
  */
 
 // Exit if accessed directly.
@@ -126,52 +129,19 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 
 		// Initialize block
 		public function block_init() {
-			$asset_file = include( plugin_dir_path( __FILE__ ) . 'dist/index.asset.php' );
+			// Registers the block, its scripts and its styles from dist/block.json
+			$block = register_block_type( __DIR__ . '/dist' );
+			if ( !$block )
+				return;
 
-			// Register global block styles
-			wp_register_style(
-				'cognito-block-global-css', // Handle.
-				plugins_url( 'dist/style-main.css', __FILE__ ), // Public CSS
-				is_admin() ? array( 'wp-editor' ) : null, // Dependency to include the CSS after it.
-				$asset_file['version']
-			);
-
-			// Register block editor script for backend
-			wp_register_script(
-				'cognito-block-editor-js',
-				plugins_url( 'dist/index.js', __FILE__ ),
-				$asset_file['dependencies'],
-				$asset_file['version']
-			);
+			$editor_script = generate_block_asset_handle( $block->name, 'editorScript' );
 
 			$editor_settings = 'window.COGNITO_BASEURL = ' . wp_json_encode( CognitoAPI::$formsBase ) . ';';
 			if ( is_admin() )
 				$editor_settings .= 'window.COGNITO_RETURN_URL = ' . wp_json_encode( $this->form_selected_url() ) . ';';
 
-			wp_add_inline_script(
-				'cognito-block-editor-js',
-				$editor_settings,
-				'before'
-			);
-
-			// Register block editor styles for backend.
-			wp_register_style(
-				'cognito-block-editor-css', // Handle.
-				plugins_url( 'dist/main.css', __FILE__ ), // Block editor CSS.
-				array( 'wp-edit-blocks' ), // Dependency to include the CSS after it.
-				$asset_file['version']
-			);
-
-			register_block_type(
-				'cognito-forms/cognito-embed', array(
-					// Enqueue global block styles on both frontend and backend
-					'style'         => 'cognito-block-global-css',
-					// Enqueue block js in the editor only
-					'editor_script' => 'cognito-block-editor-js',
-					// Enqueue editor block styles in the editor only
-					'editor_style'  => 'cognito-block-editor-css'
-				)
-			);
+			wp_add_inline_script( $editor_script, $editor_settings, 'before' );
+			wp_set_script_translations( $editor_script, 'cognito-forms' );
 		}
 
 		// Initialize classic editor (TinyMCE)
