@@ -1,64 +1,104 @@
-name: release
-on: [ push ]
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
 jobs:
-  release-to-github:
-    name: Release to GitHub
+  release-please:
+    name: Release Please
     runs-on: ubuntu-latest
-    if: contains(github.ref, 'main')
-
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v2
+      # Release PRs opened with GITHUB_TOKEN don't trigger other workflows, so use a
+      # GitHub App token to get CI and a Playground preview on them.
+      - uses: actions/create-github-app-token@v3
+        id: app-token
         with:
-          ref: main
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        id: release
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+  # Builds without access to the WordPress.org credentials.
+  build:
+    name: Build
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+
+      # Installs the pnpm version from packageManager in package.json.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm build
+      - run: pnpm package
+
+      - uses: actions/upload-artifact@v7
         with:
-          version: 8.15.9
+          name: plugin
+          path: build/
+          if-no-files-found: error
 
-      - name: Check if version has changed
-        uses: EndBug/version-check@v1
-        id: check
-
-      - name: Version update detected
-        if: steps.check.outputs.changed == 'true'
-        run: 'echo "Version change found! New version: ${{ steps.check.outputs.version }} (${{ steps.check.outputs.type }})"'
-
-      - name: Install dependencies
-        if: steps.check.outputs.changed == 'true'
-        run: pnpm install --frozen-lockfile
-
-      - name: Build plugin zip
-        if: steps.check.outputs.changed == 'true'
-        run: pnpm run create-zip
-
-      - name: Create release
-        if: steps.check.outputs.changed == 'true'
-        uses: actions/create-release@v1
-        id: create_release
+  deploy:
+    name: Deploy to WordPress.org
+    needs: [release-please, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: wordpress-org
+      url: https://wordpress.org/plugins/cognito-forms/
+    permissions:
+      contents: write # Attach the zip to the GitHub release.
+    concurrency:
+      group: wordpress-org-svn
+      cancel-in-progress: false
+    steps:
+      # For .wp-org-assets/; the plugin itself comes from the build job.
+      - uses: actions/checkout@v7
         with:
-          draft: false
-          prerelease: false
-          release_name: ${{ steps.check.outputs.version }}
-          tag_name: ${{ github.ref }}
-          body_path: CHANGELOG.md
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: plugin
+          path: build
+
+      - uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: cognito-forms
+          VERSION: ${{ needs.release-please.outputs.version }}
+          BUILD_DIR: build/cognito-forms
+          ASSETS_DIR: .wp-org-assets
 
-      - name: Upload artifact
-        if: steps.check.outputs.changed == 'true'
-        uses: actions/upload-release-asset@v1
+      - name: Attach zip to the GitHub release
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          upload_url: ${{ steps.create_release.outputs.upload_url }}
-          asset_path: ./cognito-forms-${{ steps.check.outputs.version }}.zip
-          asset_name: cognito-forms-${{ steps.check.outputs.version }}.zip
-          asset_content_type: application/zip
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: gh release upload "$TAG" build/cognito-forms.zip --repo "$GITHUB_REPOSITORY"

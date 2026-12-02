@@ -1,0 +1,23 @@
+name: PR Preview - Build
+
+# Builds the plugin zip from the PR's code with read-only permissions and no secrets.
+# PR Preview - Publish then hosts it and links a WordPress Playground preview on the PR.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: WordPress/action-wp-playground-pr-preview/.github/workflows/preview-build.yml@1b15093d61b5e98cdfeb31466f34ade495762cd7 # v4.0.0
+    with:
+      artifacts: cognito-forms=build/cognito-forms.zip
+      node-version: '24'
+      build-command: |
+        export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+        corepack enable
+        pnpm install --frozen-lockfile
+        pnpm build
+        pnpm package

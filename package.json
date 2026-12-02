@@ -1,16 +1,13 @@
 {
-	"name": "cognito-forms-wordpress",
+	"name": "cognito-forms",
 	"version": "2.0.12",
-	"wordpressTestedUpTo": "7.1",
 	"private": true,
 	"packageManager": "pnpm@8.15.9",
-	"main": "src/blocks.ts",
 	"scripts": {
 		"lint": "wp-scripts lint-js \"src/**/*.{js,jsx,ts,tsx}\"",
 		"build": "webpack --mode=production",
 		"start": "webpack --mode=development --watch",
-		"create-zip": "pnpm run build && pnpm exec gulp exportToZip",
-		"release": "pnpm exec gulp release"
+		"package": "node scripts/package.mjs"
 	},
 	"browserslist": {
 		"production": [
@@ -57,16 +54,8 @@
 		"@types/lodash": "^4.14.191",
 		"@typescript-eslint/eslint-plugin": "^5.12.0",
 		"@typescript-eslint/parser": "^5.12.0",
-		"conventional-changelog-conventionalcommits": "^4.6.3",
-		"conventional-recommended-bump": "^6.1.0",
 		"eslint-plugin-jest": "^26.1.0",
-		"esm": "^3.2.25",
-		"execa": "^5.1.1",
-		"gulp": "^4.0.2",
-		"gulp-replace": "^1.1.3",
-		"gulp-zip": "^5.1.0",
-		"jsonfile": "^6.1.0",
-		"node-fetch": "^3.2.4",
+		"fflate": "^0.8.3",
 		"prettier": "^2.0.5"
 	}
 }
