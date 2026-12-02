@@ -1,5 +1,11 @@
-import { baseUrl, returnUrl } from '@/globals';
 import { IFormSelection } from '@/types';
+
+export interface FormPickerUrls {
+	// The Cognito Forms site that hosts the picker.
+	baseUrl: string;
+	// The WordPress URL the picker redirects to with the chosen form.
+	returnUrl: string;
+}
 
 export interface FormPickerSession {
 	cancel: () => void;
@@ -16,7 +22,9 @@ function createState(): string {
 		.replace( /=+$/, '' );
 }
 
+// Shared by the block editor and the classic editor (TinyMCE) button.
 export function startFormPicker(
+	{ baseUrl, returnUrl }: FormPickerUrls,
 	onSelectForm: ( selection: IFormSelection ) => void
 ): FormPickerSession | null {
 	if ( activeSession ) {

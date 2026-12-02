@@ -161,7 +161,12 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 
 		// Set up TinyMCE plug-in
 		public function tinymce_external_plugins( $plugin_array ) {
-			$plugin_array['cognito_mce_plugin'] = plugins_url( '/tinymce/plugin.js', __FILE__ );
+			$asset_file = include plugin_dir_path( __FILE__ ) . 'dist/tinymce.asset.php';
+			$plugin_array['cognito_mce_plugin'] = add_query_arg(
+				'ver',
+				$asset_file['version'],
+				plugins_url( 'dist/tinymce.js', __FILE__ )
+			);
 			return $plugin_array;
 		}
 

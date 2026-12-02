@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from '@wordpress/element';
 import { external, pencil } from '@wordpress/icons';
 
 import { IBlockAttributes, EmbedMode, IFormSelection } from '@/types';
-import { baseUrl } from '@/globals';
+import { baseUrl, returnUrl } from '@/globals';
 import { ReactComponent as CogIcon } from '@/../cogicon.svg';
 import { startFormPicker, FormPickerSession } from '@/components/form-picker';
 import PreviewForm from '@/components/preview-form';
@@ -46,7 +46,10 @@ export default function Edit( {
 	};
 
 	const pickForm = () => {
-		pickerSession.current = startFormPicker( handleFormSelected );
+		pickerSession.current = startFormPicker(
+			{ baseUrl, returnUrl },
+			handleFormSelected
+		);
 		setIsPopupBlocked( ! pickerSession.current );
 	};
 
