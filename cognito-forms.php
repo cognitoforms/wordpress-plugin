@@ -216,10 +216,16 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 				wp_die( 'You are not allowed to embed forms.', 403 );
 
 			$state = isset( $_GET['state'] ) ? wp_unslash( $_GET['state'] ) : '';
-			$form = isset( $_GET['form'] ) ? wp_unslash( $_GET['form'] ) : '';
-			$seamless = isset( $_GET['seamless'] ) ? wp_unslash( $_GET['seamless'] ) : '';
-			$iframe = isset( $_GET['iframe'] ) ? wp_unslash( $_GET['iframe'] ) : '';
-			$amp = isset( $_GET['amp'] ) ? wp_unslash( $_GET['amp'] ) : '';
+			$encoded = isset( $_GET['payload'] ) ? wp_unslash( $_GET['payload'] ) : '';
+			$json = is_string( $encoded ) ? base64_decode( strtr( $encoded, '-_', '+/' ), true ) : false;
+			$data = is_string( $json ) ? json_decode( $json, true ) : null;
+			if ( !is_array( $data ) )
+				$data = array();
+
+			$form = isset( $data['form'] ) ? $data['form'] : '';
+			$seamless = isset( $data['seamless'] ) ? $data['seamless'] : '';
+			$iframe = isset( $data['iframe'] ) ? $data['iframe'] : '';
+			$amp = isset( $data['amp'] ) ? $data['amp'] : '';
 
 			if (
 				!is_string( $state ) || !preg_match( '/^[A-Za-z0-9_-]{16,128}$/', $state ) ||
@@ -243,7 +249,7 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 
 			nocache_headers();
 			header( 'Content-Type: text/html; charset=utf-8' );
-			$payload = wp_json_encode( $selection, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+			$message = wp_json_encode( $selection, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 			?>
 <!DOCTYPE html>
 <html lang="en">
@@ -256,7 +262,7 @@ if ( !class_exists( 'CognitoFormsPlugin' ) ) {
 	<script>
 		( function() {
 			var channel = new BroadcastChannel( 'cognito-forms' );
-			channel.postMessage( <?php echo $payload; ?> );
+			channel.postMessage( <?php echo $message; ?> );
 			channel.close();
 			window.close();
 		} )();
