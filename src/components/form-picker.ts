@@ -2,7 +2,6 @@ import { baseUrl, returnUrl } from '@/globals';
 import { IFormSelection } from '@/types';
 
 export interface FormPickerSession {
-	reopen: () => void;
 	cancel: () => void;
 }
 
@@ -14,7 +13,7 @@ function createState(): string {
 	return btoa( String.fromCharCode( ...Array.from( bytes ) ) ).replace( /\+/g, '-' ).replace( /\//g, '_' ).replace( /=+$/, '' );
 }
 
-export function startFormPicker( onSelectForm: ( selection: IFormSelection ) => void ): FormPickerSession {
+export function startFormPicker( onSelectForm: ( selection: IFormSelection ) => void ): FormPickerSession | null {
 	if ( activeSession )
 		activeSession.cancel();
 
@@ -22,13 +21,7 @@ export function startFormPicker( onSelectForm: ( selection: IFormSelection ) => 
 	const url = `${ baseUrl }/integrations/cms?return=${ encodeURIComponent( returnUrl ) }&state=${ state }`;
 	const channel = new BroadcastChannel( 'cognito-forms' );
 
-	const open = () => {
-		const popup = window.open( url, 'cognito-forms-picker', 'popup,width=520,height=640' );
-		popup?.focus();
-	};
-
 	const session: FormPickerSession = {
-		reopen: open,
 		cancel: () => {
 			channel.close();
 			if ( activeSession === session )
@@ -46,6 +39,13 @@ export function startFormPicker( onSelectForm: ( selection: IFormSelection ) => 
 	};
 
 	activeSession = session;
-	open();
+
+	const popup = window.open( url, 'cognito-forms-picker', 'popup,width=520,height=640' );
+	if ( ! popup ) {
+		session.cancel();
+		return null;
+	}
+
+	popup.focus();
 	return session;
 }

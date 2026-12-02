@@ -9,7 +9,7 @@ import {
 	PanelRow,
 	ExternalLink,
 	Button,
-	Modal,
+	Notice,
 } from '@wordpress/components';
 import { edit, external } from '@wordpress/icons';
 import { useEffect, useRef, useState } from '@wordpress/element';
@@ -23,13 +23,12 @@ import { startFormPicker, FormPickerSession } from '@/components/form-picker';
 import PreviewForm from '@/components/preview-form';
 
 const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttributes, className } ) => {
-	const [ picking, setPicking ] = useState( false );
 	const pickerSession = useRef<FormPickerSession | null>( null );
+	const [ popupBlocked, setPopupBlocked ] = useState( false );
 
 	useEffect( () => () => pickerSession.current?.cancel(), [] );
 
 	const handleForm = ( selection: IFormSelection ) => {
-		setPicking( false );
 		pickerSession.current = null;
 		setAttributes( {
 			formId: selection.form,
@@ -42,17 +41,16 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 
 	const pickForm = () => {
 		pickerSession.current = startFormPicker( handleForm );
-		setPicking( true );
-	};
-
-	const cancelPicking = () => {
-		pickerSession.current?.cancel();
-		pickerSession.current = null;
-		setPicking( false );
+		setPopupBlocked( ! pickerSession.current );
 	};
 
 	return (
 		<div className={ className }>
+			{ popupBlocked &&
+				<Notice status="warning" isDismissible={ false }>
+					Allow pop-ups for this site to choose a Cognito form, then try again.
+				</Notice>
+			}
 			{ attributes.formId ?
 			// A form has already been selected, so render the form preview.
 				<div>
@@ -119,23 +117,6 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 				</div>
 			}
 
-			{ picking &&
-				<Modal
-					title="Cognito Forms"
-					onRequestClose={ cancelPicking }
-					shouldCloseOnClickOutside={ false }
-				>
-					<p>Choose your form in the Cognito Forms window.</p>
-					<div style={ { display: 'flex', gap: '8px' } }>
-						<Button variant="primary" onClick={ () => pickerSession.current?.reopen() }>
-							Reopen window
-						</Button>
-						<Button variant="secondary" onClick={ cancelPicking }>
-							Cancel
-						</Button>
-					</div>
-				</Modal>
-			}
 		</div>
 	);
 };
