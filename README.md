@@ -52,3 +52,5 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
 The version in `cognito-forms.php` and `readme.txt` is filled in from `package.json` when the plugin is packaged, so those files contain `#{VERSION}` in the repository.
 
 Changes to `readme.txt` or `.wp-org-assets/` (banners, icons, screenshots) are published to WordPress.org as soon as they reach `main`, without a release. Use this to update "Tested up to" after testing a new WordPress version, and avoid describing unreleased features there.
+
+<!-- smoke test -->
