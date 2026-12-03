@@ -1,4 +1,5 @@
 declare const COGNITO_BASEURL: string;
+declare const COGNITO_RETURN_URL: string;
 
 let baseUrl: string;
 if ( window.hasOwnProperty( 'COGNITO_BASEURL' ) )
@@ -6,4 +7,6 @@ if ( window.hasOwnProperty( 'COGNITO_BASEURL' ) )
 else
 	baseUrl = 'https://www.cognitoforms.com';
 
-export { baseUrl };
+const returnUrl: string = window.hasOwnProperty( 'COGNITO_RETURN_URL' ) ? COGNITO_RETURN_URL : '';
+
+export { baseUrl, returnUrl };

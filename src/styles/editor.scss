@@ -49,20 +49,3 @@
 		}
 	}
 }
-
-// Remove modal padding
-.cognito-modal {
-	height: 600px;
-
-	.components-modal__content {
-		padding: initial;
-	}
-
-	.components-modal__content::before {
-		display: none;
-	}
-
-	.components-modal__content .components-modal__header {
-		margin: initial;
-	}
-}

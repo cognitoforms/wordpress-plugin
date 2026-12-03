@@ -9,34 +9,48 @@ import {
 	PanelRow,
 	ExternalLink,
 	Button,
+	Notice,
 } from '@wordpress/components';
 import { edit, external } from '@wordpress/icons';
-import { useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { BlockControls, InspectorControls } from '@wordpress/block-editor';
 
-import { IBlockAttributes, EmbedMode, IForm } from '@/types';
+import { IBlockAttributes, EmbedMode, IFormSelection } from '@/types';
 import { baseUrl } from './globals';
 
 import { ReactComponent as CogIcon } from '@/../cogicon.svg';
-import SelectDialog from '@/components/select-dialog';
+import { startFormPicker, FormPickerSession } from '@/components/form-picker';
 import PreviewForm from '@/components/preview-form';
 
 const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttributes, className } ) => {
-	const [ selectDialogOpen, setSelectDialogOpen ] = useState( false );
+	const pickerSession = useRef<FormPickerSession | null>( null );
+	const [ popupBlocked, setPopupBlocked ] = useState( false );
 
-	const handleForm = ( form: IForm ) => {
+	useEffect( () => () => pickerSession.current?.cancel(), [] );
+
+	const handleForm = ( selection: IFormSelection ) => {
+		pickerSession.current = null;
 		setAttributes( {
-			orgId: form.orgId,
-			formId: form.formId,
-			seamlessEmbedCode: form.embedCodes.Seamless,
-			iframeEmbedCode: form.embedCodes.IFrame,
-			ampEmbedCode: form.embedCodes.Amp,
+			formId: selection.form,
+			seamlessEmbedCode: selection.embedCodes.Seamless,
+			iframeEmbedCode: selection.embedCodes.IFrame,
+			ampEmbedCode: selection.embedCodes.Amp,
 			embedMode: EmbedMode.Seamless,
 		} );
 	};
 
+	const pickForm = () => {
+		pickerSession.current = startFormPicker( handleForm );
+		setPopupBlocked( ! pickerSession.current );
+	};
+
 	return (
 		<div className={ className }>
+			{ popupBlocked &&
+				<Notice status="warning" isDismissible={ false }>
+					Allow pop-ups for this site to choose a Cognito form, then try again.
+				</Notice>
+			}
 			{ attributes.formId ?
 			// A form has already been selected, so render the form preview.
 				<div>
@@ -44,7 +58,7 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 						<ToolbarButton
 							icon={ edit }
 							label="Edit"
-							onClick={ () => setSelectDialogOpen( true ) }
+							onClick={ pickForm }
 						/>
 					</BlockControls>
 
@@ -84,7 +98,7 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 						<div style={ { display: 'flex' } }>
 							<Button
 								variant="primary"
-								onClick={ () => setSelectDialogOpen( true ) }
+								onClick={ pickForm }
 							>
 								Select Form
 							</Button>
@@ -103,13 +117,6 @@ const Edit: React.FC<BlockEditProps<IBlockAttributes>> = ( { attributes, setAttr
 				</div>
 			}
 
-			{ selectDialogOpen &&
-				// Selectively render the select dialog
-				<SelectDialog
-					setOpen={ ( val: boolean ) => setSelectDialogOpen( val ) }
-					onSelectForm={ handleForm }
-				></SelectDialog>
-			}
 		</div>
 	);
 };
