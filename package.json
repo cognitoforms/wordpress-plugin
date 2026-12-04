@@ -5,9 +5,16 @@
 	"author": "Cognito Apps",
 	"homepage": "https://www.cognitoforms.com",
 	"private": true,
-	"packageManager": "pnpm@8.15.9",
+	"packageManager": "pnpm@12.25.1",
+	"devEngines": {
+		"runtime": {
+			"name": "node",
+			"version": "^22.22.2 || ^24.15.0",
+			"onFail": "download"
+		}
+	},
 	"scripts": {
-		"lint": "wp-scripts lint-js src",
+		"lint": "wp-scripts lint-js src scripts",
 		"typecheck": "tsc --noEmit",
 		"test": "wp-scripts test-unit-js",
 		"build": "wp-scripts build",
