@@ -45,16 +45,12 @@ jobs:
           ref: ${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
 
-      # Installs the pnpm version from packageManager in package.json.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@v7
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: 24
-          cache: pnpm
+          cache: true
+          require-lockfile: true
 
-      - run: pnpm install --frozen-lockfile
-
+      - run: pnpm test
       - run: pnpm build
       - run: pnpm package
 

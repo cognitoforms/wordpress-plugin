@@ -2,7 +2,8 @@
 Contributors: cognitoapps
 Donate link: https://www.cognitoforms.com
 Tags: form, forms, cognito, cognito forms, create form, create forms, form builder, form creator, form generator, html form, online form, online form builder, online forms, registration, survey, surveys, web form, web forms, embed, anti-spam, email form, email, responsive, payment
-Requires at least: 3.5
+Requires at least: 6.6
+Requires PHP: 7.4
 Tested up to: 7.1
 Stable tag: #{VERSION}
 License: GPLv2 or later

@@ -1,29 +1,35 @@
-import * as React from 'react';
-
+import { RawHTML } from '@wordpress/element';
+import { useBlockProps } from '@wordpress/block-editor';
 import { BlockSaveProps } from '@wordpress/blocks';
 
 import { EmbedMode, IBlockAttributes } from './types';
 
-const Save: React.FC<BlockSaveProps<IBlockAttributes>> = ( { attributes: { formId, embedMode, seamlessEmbedCode, iframeEmbedCode } } ) => {
-	let embedCode = '';
+export default function Save( {
+	attributes,
+}: BlockSaveProps< IBlockAttributes > ) {
+	const { formId, embedMode, seamlessEmbedCode, iframeEmbedCode } =
+		attributes;
 
-	switch ( embedMode ) {
-		case EmbedMode.Seamless:
-			embedCode = seamlessEmbedCode;
-			break;
-		case EmbedMode.IFrame:
-			embedCode = iframeEmbedCode;
-			break;
-	}
+	const embedCode = ( () => {
+		switch ( embedMode ) {
+			case EmbedMode.Seamless:
+				return seamlessEmbedCode ?? '';
+			case EmbedMode.IFrame:
+				return iframeEmbedCode ?? '';
+			default:
+				return '';
+		}
+	} )();
 
+	// Serializes to the same markup as earlier versions, so existing blocks stay valid.
 	return (
-		<div
-			className="cog-wp-embed"
-			data-form={ formId }
-			dangerouslySetInnerHTML={ { __html: embedCode } }
+		<RawHTML
+			{ ...useBlockProps.save( {
+				className: 'cog-wp-embed',
+				'data-form': formId,
+			} ) }
 		>
-		</div>
+			{ embedCode }
+		</RawHTML>
 	);
-};
-
-export default Save;
+}

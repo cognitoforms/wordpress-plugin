@@ -1,42 +1,43 @@
 const path = require( 'path' );
 const defaultConfig = require( '@wordpress/scripts/config/webpack.config' );
 
+const isSvgrRule = ( rule ) =>
+	String( rule.test ) === String( /\.svg$/ ) &&
+	JSON.stringify( rule.use ?? '' ).includes( '@svgr' );
+
 module.exports = {
 	...defaultConfig,
-	entry: './src/index.tsx',
+	entry: async () => ( {
+		...( await defaultConfig.entry() ),
+		// The classic editor (TinyMCE) button, loaded by TinyMCE rather than enqueued.
+		tinymce: './src/tinymce/plugin.ts',
+	} ),
+	externals: {
+		...defaultConfig.externals,
+		// WordPress loads TinyMCE as the `tinymce` global before running plugins.
+		tinymce: 'tinymce',
+	},
 	module: {
 		...defaultConfig.module,
 		rules: [
-			{
-				test: /\.tsx?$/,
-				use: 'ts-loader',
-				exclude: /node_modules/,
-			},
-			{
-				test: /\.svg$/,
-				issuer: /\.tsx?$/,
-				use: [ '@svgr/webpack', 'url-loader' ],
-				type: 'javascript/auto',
-			},
-			{
-				test: /\.scss$/,
-				use: [ 'style-loader', 'sass-loader' ],
-			},
-			...defaultConfig.module.rules,
+			// `import url from './icon.svg?url'` gives a data URL without SVGR's React component.
+			{ test: /\.svg$/, resourceQuery: /url/, type: 'asset/inline' },
+			...defaultConfig.module.rules.map( ( rule ) =>
+				isSvgrRule( rule )
+					? { ...rule, resourceQuery: { not: [ /url/ ] } }
+					: rule
+			),
 		],
 	},
-
 	resolve: {
 		...defaultConfig.resolve,
 		alias: {
-			"@": path.resolve( __dirname, 'src' ),
+			...defaultConfig.resolve.alias,
+			'@': path.resolve( __dirname, 'src' ),
 		},
-		extensions: [ '.tsx', '.ts', '.js', '.jsx' ],
 	},
-
 	output: {
 		...defaultConfig.output,
-		filename: 'index.js',
 		path: path.resolve( __dirname, 'dist' ),
 	},
 };

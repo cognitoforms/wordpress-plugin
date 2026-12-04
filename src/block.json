@@ -1,10 +1,13 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
-	"apiVersion": 2,
+	"apiVersion": 3,
 	"name": "cognito-forms/cognito-embed",
+	"version": "#{VERSION}",
 	"title": "Cognito Forms",
-	"description": "Easily build powerful forms.",
 	"category": "embed",
+	"description": "Easily build powerful forms.",
+	"keywords": [ "form", "survey", "cognito" ],
+	"textdomain": "cognito-forms",
 	"supports": {
 		"html": false
 	},
@@ -24,5 +27,7 @@
 		"embedMode": {
 			"type": "number"
 		}
-	}
+	},
+	"editorScript": "file:./index.js",
+	"editorStyle": "file:./index.css"
 }

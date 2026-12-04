@@ -25,12 +25,15 @@ const PLUGIN_FILES = [
 	'api.php',
 	'readme.txt',
 	'LICENSE',
-	'tinymce/**',
 	'dist/**',
 ];
 
 // Files whose `#{VERSION}` placeholder is replaced with the release version.
-const VERSIONED_FILES = [ 'cognito-forms.php', 'readme.txt' ];
+const VERSIONED_FILES = [
+	'cognito-forms.php',
+	'readme.txt',
+	'dist/block.json',
+];
 
 const { version } = JSON.parse( readFileSync( 'package.json', 'utf8' ) );
 const stageDir = join( 'build', SLUG );

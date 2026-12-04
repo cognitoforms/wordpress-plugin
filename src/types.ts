@@ -3,14 +3,13 @@ export enum EmbedMode {
 	IFrame,
 }
 
-export interface IBlockAttributes {
-	orgId: string;
-	formId: string;
-	iframeEmbedCode: string;
-	seamlessEmbedCode: string;
-	ampEmbedCode: string;
-	embedMode: EmbedMode;
-}
+export type IBlockAttributes = {
+	formId?: string;
+	iframeEmbedCode?: string;
+	seamlessEmbedCode?: string;
+	ampEmbedCode?: string;
+	embedMode?: EmbedMode;
+};
 
 export interface IFormSelection {
 	form: string;
@@ -18,5 +17,5 @@ export interface IFormSelection {
 		Seamless: string;
 		IFrame: string;
 		Amp: string;
-	}
+	};
 }
